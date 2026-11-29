@@ -57,6 +57,7 @@ def run_agent(message):
         messages=messages,
         tools=TOOL_SCHEMAS,
         tool_choice="none",
+        reasoning_effort="none",
     )
     return final.choices[0].message.content
 
