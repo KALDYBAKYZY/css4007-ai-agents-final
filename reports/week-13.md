@@ -17,11 +17,12 @@
 
 ## Important Commits
 
-- Add tool schemas and tool registry
-- Connect tools to the LLM with tool calling
-- Fix tool calling: set reasoning_effort to none for gpt-5.6-luna
-- Add agent tests with a fake LLM client
-- Add week 13 report
+- `903ed5f` — Add tool schemas and tool registry — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/903ed5f
+- `146d83b` — Connect tools to the LLM with tool calling — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/146d83b
+- `045ca03` — Add agent tests with a fake LLM client — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/045ca03
+- `66c45ba` — Fix tool calling: set reasoning_effort to none for gpt-5.6-luna (first request) — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/66c45ba
+- `d8d8057` — Fix tool calling: set reasoning_effort to none for gpt-5.6-luna part2 (second request) — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/d8d8057
+- `8aa7f60` — Add week 13 report — https://github.com/KALDYBAKYZY/css4007-ai-agents-final/commit/8aa7f60
 
 ## Current Functionality
 
