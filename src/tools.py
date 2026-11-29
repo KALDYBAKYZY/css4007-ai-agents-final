@@ -78,3 +78,83 @@ def get_budget(category):
         return {"error": f"Budget not found for {category}."}
 
     return {"category": category, "monthly_limit": budgets[category]}
+
+CATEGORY_SCHEMA = {
+    "type": "string",
+    "enum": [
+        "food",
+        "transport",
+        "rent",
+        "utilities",
+        "phone",
+        "entertainment",
+        "subscriptions",
+        "education",
+        "shopping",
+        "health",
+    ],
+}
+
+MONTH_SCHEMA = {
+    "type": "string",
+    "description": "Month in the format YYYY-MM, for example 2026-10.",
+}
+
+TOOL_SCHEMAS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "get_transactions",
+            "description": "Get the list of transactions for a month, optionally for one category.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "month": MONTH_SCHEMA,
+                    "category": CATEGORY_SCHEMA,
+                },
+                "required": ["month"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate_total",
+            "description": "Calculate the total spending in KZT for one category in a month.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": CATEGORY_SCHEMA,
+                    "month": MONTH_SCHEMA,
+                },
+                "required": ["category", "month"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_budget",
+            "description": "Get the monthly budget limit in KZT for one category.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "category": CATEGORY_SCHEMA,
+                },
+                "required": ["category"],
+            },
+        },
+    },
+]
+
+TOOL_FUNCTIONS = {
+    "get_transactions": get_transactions,
+    "calculate_total": calculate_total,
+    "get_budget": get_budget,
+}
+
+
+def execute_tool(name, args):
+    if name not in TOOL_FUNCTIONS:
+        return {"error": f"Unknown tool: {name}."}
+    return TOOL_FUNCTIONS[name](**args)
