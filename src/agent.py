@@ -32,6 +32,7 @@ def run_agent(message):
         model=MODEL,
         messages=messages,
         tools=TOOL_SCHEMAS,
+        reasoning_effort="none",
     )
     reply = response.choices[0].message
 
