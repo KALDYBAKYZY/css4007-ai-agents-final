@@ -86,6 +86,18 @@ Finly: I can help you with:
 You: exit
 Finly: Bye!
 ```
+**6. API error → safe message, the chat continues**
+
+I put a wrong API key in `.env` to test this:
+
+```
+You: How much did I spend on food in October?
+[api error] AuthenticationError
+Finly: Sorry, the AI service is not available now. Please try again later.
+You:
+```
+
+The program did not crash. The chat showed `You:` again. After the test, I put the correct key back.
 
 **Log file** (`logs/tool_calls.log`, last lines):
 
