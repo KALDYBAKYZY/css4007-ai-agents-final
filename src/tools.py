@@ -1,10 +1,9 @@
 import json
 from pathlib import Path
-
 from validators import categories_text, validate_category, validate_month, validate_tool_args
+from logger import log_tool_call
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-
 
 def load_json(file_name):
     with open(DATA_DIR / file_name, encoding="utf-8") as file:
@@ -155,7 +154,7 @@ TOOL_FUNCTIONS = {
 }
 
 
-def execute_tool(name, args):
+def run_tool(name, args):
     check = validate_tool_args(name, args)
     if "error" in check:
         return check
@@ -164,3 +163,12 @@ def execute_tool(name, args):
         return TOOL_FUNCTIONS[name](**args)
     except Exception as error:
         return {"error": f"Tool {name} failed: {error}"}
+
+
+def execute_tool(name, args):
+    result = run_tool(name, args)
+    if "error" in result:
+        log_tool_call(name, args, error=result["error"])
+    else:
+        log_tool_call(name, args, result=result)
+    return result
