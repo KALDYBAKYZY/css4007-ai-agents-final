@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from validators import validate_category, validate_month
+from validators import categories_text, validate_category, validate_month, validate_tool_args
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -25,7 +25,7 @@ def get_transactions(month, category=None):
     if category is not None:
         category = normalize(category)
         if not validate_category(category):
-            return {"error": f"Unknown category: {category}."}
+            return {"error": f"Unknown category: {category}. Valid categories: {categories_text()}."}
 
     try:
         transactions = load_json("transactions.json")
@@ -67,7 +67,7 @@ def calculate_total(category, month):
 def get_budget(category):
     category = normalize(category)
     if not validate_category(category):
-        return {"error": f"Unknown category: {category}."}
+        return {"error": f"Unknown category: {category}. Valid categories: {categories_text()}."}
 
     try:
         budgets = load_json("budgets.json")
@@ -78,6 +78,7 @@ def get_budget(category):
         return {"error": f"Budget not found for {category}."}
 
     return {"category": category, "monthly_limit": budgets[category]}
+
 
 CATEGORY_SCHEMA = {
     "type": "string",
@@ -155,6 +156,11 @@ TOOL_FUNCTIONS = {
 
 
 def execute_tool(name, args):
-    if name not in TOOL_FUNCTIONS:
-        return {"error": f"Unknown tool: {name}."}
-    return TOOL_FUNCTIONS[name](**args)
+    check = validate_tool_args(name, args)
+    if "error" in check:
+        return check
+
+    try:
+        return TOOL_FUNCTIONS[name](**args)
+    except Exception as error:
+        return {"error": f"Tool {name} failed: {error}"}
