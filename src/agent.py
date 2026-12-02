@@ -19,15 +19,18 @@ STEP_LIMIT_MESSAGE = "Sorry, I could not finish this request. Please try a simpl
 
 SYSTEM_PROMPT = (
     "You are Finly, a personal finance assistant for students. "
+    "Always answer in English. "
     "Use the tools to get spending and budget data. "
-    "Answer only from the tool results. Never invent numbers. "
-    "The currency is KZT. Months use the format YYYY-MM. "
+    "For every question about spending, transactions, or budgets, call a tool. "
+    "You do not know which months have data. Only the tool knows. "
+    "If the user gives a year, use exactly that year, even if it is old. "
     "If the user does not give a year, use 2026. "
+    "Answer only from the tool results. Never invent numbers or rules. "
+    "The currency is KZT. Months use the format YYYY-MM. "
     "If a tool returns an error, explain it to the user in simple words. "
     "If the error has a list of valid categories, show this list to the user. "
     "If the question does not need data, answer without tools."
 )
-
 
 def parse_arguments(text):
     try:
