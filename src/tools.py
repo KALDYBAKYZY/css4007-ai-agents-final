@@ -97,7 +97,7 @@ CATEGORY_SCHEMA = {
 
 MONTH_SCHEMA = {
     "type": "string",
-    "description": "Month in the format YYYY-MM, for example 2026-10.",
+    "description": "Any month in the format YYYY-MM, for example 2020-03 or 2026-10. The tool returns an error if there is no data for this month.",
 }
 
 TOOL_SCHEMAS = [
