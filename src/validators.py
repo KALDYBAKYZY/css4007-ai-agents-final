@@ -15,6 +15,8 @@ CATEGORIES = [
 
 MONTH_PATTERN = re.compile(r"\d{4}-(0[1-9]|1[0-2])")
 
+MAX_MESSAGE_LENGTH = 500
+
 
 def validate_month(month):
     if not isinstance(month, str):
@@ -68,4 +70,12 @@ def validate_tool_args(tool_name, args):
         if key == "category" and not validate_category(clean):
             return {"error": f"Unknown category: {value}. Valid categories: {categories_text()}."}
 
+    return {"valid": True}
+
+
+def validate_user_message(message):
+    if not isinstance(message, str) or not message.strip():
+        return {"error": "Please type a question."}
+    if len(message) > MAX_MESSAGE_LENGTH:
+        return {"error": f"Your question is too long. Please use at most {MAX_MESSAGE_LENGTH} characters."}
     return {"valid": True}

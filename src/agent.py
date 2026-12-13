@@ -7,6 +7,7 @@ from openai import APIConnectionError, InternalServerError, OpenAI, OpenAIError,
 
 from logger import log_tool_call
 from tools import TOOL_SCHEMAS, execute_tool
+from validators import validate_user_message
 
 load_dotenv()
 
@@ -108,6 +109,10 @@ def run_agent_steps(message):
 
 
 def run_agent(message):
+    check = validate_user_message(message)
+    if "error" in check:
+        return check["error"]
+
     try:
         return run_agent_steps(message)
     except Exception as error:
