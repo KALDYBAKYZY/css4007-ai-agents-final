@@ -1,21 +1,27 @@
 import json
 import os
+import time
 
 from dotenv import load_dotenv
-from openai import OpenAI, OpenAIError
+from openai import APIConnectionError, InternalServerError, OpenAI, OpenAIError, RateLimitError
 
 from logger import log_tool_call
 from tools import TOOL_SCHEMAS, execute_tool
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("LLM_API_KEY"))
+client = OpenAI(api_key=os.getenv("LLM_API_KEY"), max_retries=0)
 MODEL = os.getenv("LLM_MODEL")
 
 MAX_STEPS = 5
+MAX_ATTEMPTS = 3
+RETRY_DELAY = 1
+TEMPORARY_ERRORS = (APIConnectionError, RateLimitError, InternalServerError)
 
 API_ERROR_MESSAGE = "Sorry, the AI service is not available now. Please try again later."
 STEP_LIMIT_MESSAGE = "Sorry, I could not finish this request. Please try a simpler question."
+EMPTY_REPLY_MESSAGE = "Sorry, I could not answer. Please try again."
+UNEXPECTED_ERROR_MESSAGE = "Sorry, something went wrong. Please try again."
 
 SYSTEM_PROMPT = (
     "You are Finly, a personal finance assistant for students. "
@@ -58,7 +64,23 @@ def run_tool_call(tool_call):
     }
 
 
-def run_agent(message):
+def ask_model(messages):
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            return client.chat.completions.create(
+                model=MODEL,
+                messages=messages,
+                tools=TOOL_SCHEMAS,
+                reasoning_effort="none",
+            )
+        except TEMPORARY_ERRORS as error:
+            print(f"[api retry] {type(error).__name__} (attempt {attempt}/{MAX_ATTEMPTS})")
+            if attempt == MAX_ATTEMPTS:
+                raise
+            time.sleep(RETRY_DELAY)
+
+
+def run_agent_steps(message):
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": message},
@@ -66,12 +88,7 @@ def run_agent(message):
 
     for _ in range(MAX_STEPS):
         try:
-            response = client.chat.completions.create(
-                model=MODEL,
-                messages=messages,
-                tools=TOOL_SCHEMAS,
-                reasoning_effort="none",
-            )
+            response = ask_model(messages)
         except OpenAIError as error:
             print(f"[api error] {type(error).__name__}")
             return API_ERROR_MESSAGE
@@ -79,6 +96,8 @@ def run_agent(message):
         reply = response.choices[0].message
 
         if not reply.tool_calls:
+            if not reply.content or not reply.content.strip():
+                return EMPTY_REPLY_MESSAGE
             return reply.content
 
         messages.append(reply)
@@ -86,6 +105,14 @@ def run_agent(message):
             messages.append(run_tool_call(tool_call))
 
     return STEP_LIMIT_MESSAGE
+
+
+def run_agent(message):
+    try:
+        return run_agent_steps(message)
+    except Exception as error:
+        print(f"[error] {type(error).__name__}")
+        return UNEXPECTED_ERROR_MESSAGE
 
 
 def main():
