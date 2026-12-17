@@ -11,6 +11,16 @@ def test_calculate_total_food_october():
         "transaction_count": 12,
     }
 
+def test_calculate_total_all_categories_october():
+    result = calculate_total(month="2026-10")
+    assert result == {
+        "category": None,
+        "month": "2026-10",
+        "total": 289540,
+        "transaction_count": 49,
+    }
+
+
 def test_get_budget_unknown_category():
     result = get_budget("pizza")
     assert "error" in result

@@ -32,7 +32,7 @@ def validate_category(category):
 
 TOOL_ARGS = {
     "get_transactions": {"required": ["month"], "optional": ["category"]},
-    "calculate_total": {"required": ["category", "month"], "optional": []},
+    "calculate_total": {"required": ["month"], "optional": ["category"]},
     "get_budget": {"required": ["category"], "optional": []},
 }
 

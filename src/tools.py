@@ -46,10 +46,7 @@ def get_transactions(month, category=None):
     }
 
 
-def calculate_total(category, month):
-    if category is None:
-        return {"error": "Category is required."}
-
+def calculate_total(category=None, month=None):
     result = get_transactions(month, category)
     if "error" in result:
         return result
@@ -120,14 +117,14 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "calculate_total",
-            "description": "Calculate the total spending in KZT for one category in a month.",
+            "description": "Calculate the total spending in KZT in a month. With a category, the total is for this category. Without a category, the total is for all categories.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "category": CATEGORY_SCHEMA,
                     "month": MONTH_SCHEMA,
                 },
-                "required": ["category", "month"],
+                "required": ["month"],
             },
         },
     },

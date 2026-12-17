@@ -18,6 +18,7 @@ def test_validate_tool_args_rejects_bad_args():
     assert "error" in validate_tool_args("delete_data", {})
     assert "error" in validate_tool_args("get_budget", "food")
     assert "error" in validate_tool_args("get_budget", {"category": "food", "user": "admin"})
+    assert validate_tool_args("calculate_total", {"month": "2026-10"}) == {"valid": True}
     assert "error" in validate_tool_args("calculate_total", {"category": "food"})
     assert "error" in validate_tool_args("get_transactions", {"month": 202610})
 

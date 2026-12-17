@@ -36,6 +36,8 @@ SYSTEM_PROMPT = (
     "If the user gives a year, use exactly that year, even if it is old. "
     "If the user does not give a year, use 2026. "
     "Answer only from the tool results. Never invent numbers or rules. "
+    "Never add up amounts yourself. For any total, call calculate_total. "
+    "For the total of all categories, call calculate_total without a category. "
     "The currency is KZT. Months use the format YYYY-MM. "
     "If a tool returns an error, explain it to the user in simple words. "
     "If the error has a list of valid categories, show this list to the user. "
