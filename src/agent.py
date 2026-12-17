@@ -15,6 +15,7 @@ client = None
 MODEL = os.getenv("LLM_MODEL")
 
 MAX_STEPS = 5
+MAX_HISTORY_PAIRS = 5
 MAX_ATTEMPTS = 3
 RETRY_DELAY = 1
 TEMPORARY_ERRORS = (APIConnectionError, RateLimitError, InternalServerError)
@@ -26,6 +27,13 @@ UNEXPECTED_ERROR_MESSAGE = "Sorry, something went wrong. Please try again."
 AUTH_ERROR_MESSAGE = "Sorry, the API key is not valid. Please check LLM_API_KEY in the .env file."
 MISSING_KEY_MESSAGE = "LLM_API_KEY is missing. Please add your API key to the .env file."
 MISSING_MODEL_MESSAGE = "LLM_MODEL is missing. Please add the model name to the .env file, for example gpt-5.6-luna."
+ERROR_MESSAGES = {
+    API_ERROR_MESSAGE,
+    STEP_LIMIT_MESSAGE,
+    EMPTY_REPLY_MESSAGE,
+    UNEXPECTED_ERROR_MESSAGE,
+    AUTH_ERROR_MESSAGE,
+}
 
 SYSTEM_PROMPT = (
     "You are Finly, a personal finance assistant for students. "
@@ -41,6 +49,7 @@ SYSTEM_PROMPT = (
     "The currency is KZT. Months use the format YYYY-MM. "
     "If a tool returns an error, explain it to the user in simple words. "
     "If the error has a list of valid categories, show this list to the user. "
+    "Use the previous messages to understand short follow-up questions. "
     "If the question does not need data, answer without tools."
 )
 
@@ -101,9 +110,16 @@ def ask_model(messages):
             time.sleep(RETRY_DELAY)
 
 
-def run_agent_steps(message):
+def remember(history, question, answer):
+    history.append({"role": "user", "content": question})
+    history.append({"role": "assistant", "content": answer})
+    del history[:-MAX_HISTORY_PAIRS * 2]
+
+
+def run_agent_steps(message, history):
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
+        *history,
         {"role": "user", "content": message},
     ]
 
@@ -131,16 +147,23 @@ def run_agent_steps(message):
     return STEP_LIMIT_MESSAGE
 
 
-def run_agent(message):
+def run_agent(message, history=None):
+    if history is None:
+        history = []
+
     check = validate_user_message(message)
     if "error" in check:
         return check["error"]
 
     try:
-        return run_agent_steps(message)
+        answer = run_agent_steps(message, history)
     except Exception as error:
         print(f"[error] {type(error).__name__}")
         return UNEXPECTED_ERROR_MESSAGE
+
+    if answer not in ERROR_MESSAGES:
+        remember(history, message, answer)
+    return answer
 
 
 def main():
@@ -150,6 +173,7 @@ def main():
         return
 
     print("Finly: Hi! Ask me about your spending and budgets. Type 'exit' to quit.")
+    history = []
     while True:
         try:
             question = input("You: ").strip()
@@ -162,7 +186,7 @@ def main():
         if question.lower() == "exit":
             break
 
-        print("Finly:", run_agent(question))
+        print("Finly:", run_agent(question, history))
 
     print("Finly: Bye!")
 

@@ -186,3 +186,47 @@ def test_main_stops_when_model_is_missing(monkeypatch, capsys):
     agent.main()
 
     assert agent.MISSING_MODEL_MESSAGE in capsys.readouterr().out
+
+
+def test_agent_sends_previous_question_to_model(monkeypatch):
+    fake = FakeClient([
+        make_response(content="You spent 51100 KZT on food in October 2026."),
+        make_response(content="You spent 45400 KZT on food in September 2026."),
+    ])
+    monkeypatch.setattr(agent, "client", fake)
+    history = []
+
+    agent.run_agent("How much did I spend on food in October?", history)
+    answer = agent.run_agent("And in September?", history)
+
+    assert answer == "You spent 45400 KZT on food in September 2026."
+    sent = fake.requests[1]["messages"]
+    assert sent[1] == {"role": "user", "content": "How much did I spend on food in October?"}
+    assert sent[2] == {"role": "assistant", "content": "You spent 51100 KZT on food in October 2026."}
+    assert sent[3] == {"role": "user", "content": "And in September?"}
+    assert len(history) == 4
+
+
+def test_history_keeps_only_last_pairs(monkeypatch):
+    total = agent.MAX_HISTORY_PAIRS + 1
+    fake = FakeClient([make_response(content=f"Answer {i}") for i in range(total)])
+    monkeypatch.setattr(agent, "client", fake)
+    history = []
+
+    for i in range(total):
+        agent.run_agent(f"Question {i}", history)
+
+    assert len(history) == agent.MAX_HISTORY_PAIRS * 2
+    assert history[0] == {"role": "user", "content": "Question 1"}
+    assert history[-1] == {"role": "assistant", "content": f"Answer {total - 1}"}
+
+
+def test_error_answer_is_not_saved_in_history(monkeypatch):
+    fake = FakeClient([make_response(content="   ")])
+    monkeypatch.setattr(agent, "client", fake)
+    history = []
+
+    answer = agent.run_agent("What can you do?", history)
+
+    assert answer == agent.EMPTY_REPLY_MESSAGE
+    assert history == []
