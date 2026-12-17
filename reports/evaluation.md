@@ -92,7 +92,7 @@ Summary of the first run: 12 Pass, 1 Pass by chance, 3 Fail (M-10, M-14, M-15). 
 |---|---|---|
 | Check `LLM_API_KEY` and `LLM_MODEL` at start; create the client only after the check; clear message for a wrong key | `a5d3632` Add config check at startup | M-13, M-14, M-15 |
 | `calculate_total` works without a category (total of all categories); the prompt says "never add up amounts yourself" | `8f32e7f` Allow calculate_total without category | M-10 |
-| Keep the last 5 question–answer pairs and send them to the model | Add short conversation memory | M-04 |
+| Keep the last 5 question–answer pairs and send them to the model | `83cdc72` Add short conversation memory | M-04 |
 
 ### Automated Tests
 
