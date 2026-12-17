@@ -132,7 +132,7 @@ def test_agent_does_not_retry_wrong_api_key(monkeypatch):
 
     answer = agent.run_agent("What can you do?")
 
-    assert answer == agent.API_ERROR_MESSAGE
+    assert answer == agent.AUTH_ERROR_MESSAGE
     assert len(fake.requests) == 1
 
 
@@ -162,3 +162,27 @@ def test_agent_rejects_too_long_question(monkeypatch):
 
     assert answer.startswith("Your question is too long")
     assert len(fake.requests) == 0
+
+
+def fail_if_input_is_called(prompt=""):
+    raise AssertionError("The chat must not start")
+
+
+def test_main_stops_when_api_key_is_missing(monkeypatch, capsys):
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setattr(agent, "MODEL", "gpt-5.6-luna")
+    monkeypatch.setattr("builtins.input", fail_if_input_is_called)
+
+    agent.main()
+
+    assert agent.MISSING_KEY_MESSAGE in capsys.readouterr().out
+
+
+def test_main_stops_when_model_is_missing(monkeypatch, capsys):
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setattr(agent, "MODEL", "")
+    monkeypatch.setattr("builtins.input", fail_if_input_is_called)
+
+    agent.main()
+
+    assert agent.MISSING_MODEL_MESSAGE in capsys.readouterr().out

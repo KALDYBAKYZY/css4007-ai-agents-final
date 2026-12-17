@@ -3,7 +3,7 @@ import os
 import time
 
 from dotenv import load_dotenv
-from openai import APIConnectionError, InternalServerError, OpenAI, OpenAIError, RateLimitError
+from openai import APIConnectionError, AuthenticationError, InternalServerError, OpenAI, OpenAIError, RateLimitError
 
 from logger import log_tool_call
 from tools import TOOL_SCHEMAS, execute_tool
@@ -11,7 +11,7 @@ from validators import validate_user_message
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("LLM_API_KEY"), max_retries=0)
+client = None
 MODEL = os.getenv("LLM_MODEL")
 
 MAX_STEPS = 5
@@ -23,6 +23,9 @@ API_ERROR_MESSAGE = "Sorry, the AI service is not available now. Please try agai
 STEP_LIMIT_MESSAGE = "Sorry, I could not finish this request. Please try a simpler question."
 EMPTY_REPLY_MESSAGE = "Sorry, I could not answer. Please try again."
 UNEXPECTED_ERROR_MESSAGE = "Sorry, something went wrong. Please try again."
+AUTH_ERROR_MESSAGE = "Sorry, the API key is not valid. Please check LLM_API_KEY in the .env file."
+MISSING_KEY_MESSAGE = "LLM_API_KEY is missing. Please add your API key to the .env file."
+MISSING_MODEL_MESSAGE = "LLM_MODEL is missing. Please add the model name to the .env file, for example gpt-5.6-luna."
 
 SYSTEM_PROMPT = (
     "You are Finly, a personal finance assistant for students. "
@@ -65,10 +68,25 @@ def run_tool_call(tool_call):
     }
 
 
+def check_config():
+    if not os.getenv("LLM_API_KEY", "").strip():
+        return MISSING_KEY_MESSAGE
+    if not MODEL or not MODEL.strip():
+        return MISSING_MODEL_MESSAGE
+    return None
+
+
+def get_client():
+    global client
+    if client is None:
+        client = OpenAI(api_key=os.getenv("LLM_API_KEY"), max_retries=0)
+    return client
+
+
 def ask_model(messages):
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            return client.chat.completions.create(
+            return get_client().chat.completions.create(
                 model=MODEL,
                 messages=messages,
                 tools=TOOL_SCHEMAS,
@@ -90,6 +108,9 @@ def run_agent_steps(message):
     for _ in range(MAX_STEPS):
         try:
             response = ask_model(messages)
+        except AuthenticationError:
+            print("[api error] AuthenticationError")
+            return AUTH_ERROR_MESSAGE
         except OpenAIError as error:
             print(f"[api error] {type(error).__name__}")
             return API_ERROR_MESSAGE
@@ -121,6 +142,11 @@ def run_agent(message):
 
 
 def main():
+    error = check_config()
+    if error:
+        print("Finly:", error)
+        return
+
     print("Finly: Hi! Ask me about your spending and budgets. Type 'exit' to quit.")
     while True:
         try:
