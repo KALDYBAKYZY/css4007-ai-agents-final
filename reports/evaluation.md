@@ -31,9 +31,7 @@ Expected numbers were calculated directly from the mock data:
 
 ### Automated Tests
 
-```text
-PASTE THE OUTPUT OF pytest -v HERE
-```
+The code did not change between the Week 15 report commit (`b7db656`) and this first run. The full `pytest -v` output for this code is in `reports/week-15.md`: **21 passed**.
 
 ### Manual Test Cases and Results
 
@@ -86,6 +84,78 @@ Summary of the first run: 12 Pass, 1 Pass by chance, 3 Fail (M-10, M-14, M-15). 
 - M-07: the category check did not run, because the model mapped "pizza" to `food` and searched the descriptions. The answer came from real tool data, so this is correct behaviour.
 - Long tool results (49 transactions) are printed fully in the `[tool]` debug line. This is only debug output.
 
+## Results After Fixes (17 December 2026)
+
+### Fixes
+
+| Fix | Commit | Failures it solves |
+|---|---|---|
+| Check `LLM_API_KEY` and `LLM_MODEL` at start; create the client only after the check; clear message for a wrong key | `a5d3632` Add config check at startup | M-13, M-14, M-15 |
+| `calculate_total` works without a category (total of all categories); the prompt says "never add up amounts yourself" | `8f32e7f` Allow calculate_total without category | M-10 |
+| Keep the last 5 question–answer pairs and send them to the model | Add short conversation memory | M-04 |
+
+### Automated Tests
+
+```text
+platform darwin -- Python 3.14.5, pytest-9.2.0, pluggy-1.7.0
+collected 27 items
+
+tests/test_agent.py::test_agent_runs_selected_tool PASSED
+tests/test_agent.py::test_agent_answers_without_tool PASSED
+tests/test_agent.py::test_invalid_json_arguments_go_back_to_model PASSED
+tests/test_agent.py::test_agent_stops_after_max_steps PASSED
+tests/test_agent.py::test_agent_retries_temporary_api_error PASSED
+tests/test_agent.py::test_agent_gives_safe_message_when_api_keeps_failing PASSED
+tests/test_agent.py::test_agent_does_not_retry_wrong_api_key PASSED
+tests/test_agent.py::test_agent_handles_empty_model_reply PASSED
+tests/test_agent.py::test_agent_handles_unexpected_error PASSED
+tests/test_agent.py::test_agent_rejects_too_long_question PASSED
+tests/test_agent.py::test_main_stops_when_api_key_is_missing PASSED
+tests/test_agent.py::test_main_stops_when_model_is_missing PASSED
+tests/test_agent.py::test_agent_sends_previous_question_to_model PASSED
+tests/test_agent.py::test_history_keeps_only_last_pairs PASSED
+tests/test_agent.py::test_error_answer_is_not_saved_in_history PASSED
+tests/test_logger.py::test_tool_call_is_logged_without_api_key PASSED
+tests/test_tools.py::test_calculate_total_food_october PASSED
+tests/test_tools.py::test_calculate_total_all_categories_october PASSED
+tests/test_tools.py::test_get_budget_unknown_category PASSED
+tests/test_tools.py::test_get_transactions_month_without_data PASSED
+tests/test_tools.py::test_category_with_spaces_and_upper_case PASSED
+tests/test_tools.py::test_execute_tool_returns_error_when_tool_crashes PASSED
+tests/test_validators.py::test_validate_month_accepts_correct_month PASSED
+tests/test_validators.py::test_validate_month_rejects_wrong_month PASSED
+tests/test_validators.py::test_validate_category PASSED
+tests/test_validators.py::test_validate_tool_args_rejects_bad_args PASSED
+tests/test_validators.py::test_validate_user_message PASSED
+
+27 passed in 0.36s
+```
+
+From 21 to 27 tests. New tests: missing key, missing model, total for all categories, memory (3 tests). One test changed: a wrong API key now gives `AUTH_ERROR_MESSAGE`.
+
+### Manual Tests Again (with `gpt-5.6-luna`)
+
+I ran again only the failed tests and the changed parts. M-01 to M-03 and M-05 to M-12 use code that did not change.
+
+| ID | Input | Expected | Actual | Pass/Fail |
+|---|---|---|---|---|
+| M-04b | `How much did I spend on transport in October?`, then `And in September?` | Second call uses **transport**, not food | `calculate_total(transport, 2026-10)` → 10,460 KZT. Then `calculate_total(transport, 2026-09)` → 7,220 KZT | Pass — memory works |
+| M-10 | `How much did I spend in October in total?` | 289,540 KZT from a tool | `calculate_total({'month': '2026-10'})` → 289,540 KZT (49 transactions) | Pass (was Fail) |
+| M-10b | `How much did I spend in September in total?` | 251,210 KZT from a tool | `calculate_total({'month': '2026-09'})` → 251,210 KZT (36 transactions) | Pass |
+| M-13 | `LLM_API_KEY=wrong` | Message about the key | Checked by the automated test `test_agent_does_not_retry_wrong_api_key`: one request, `AUTH_ERROR_MESSAGE` | Pass (automated) |
+| M-14 | `LLM_API_KEY=` | Clear message, no crash | `Finly: LLM_API_KEY is missing. Please add your API key to the .env file.` | Pass (was Fail) |
+| M-15 | `LLM_MODEL=` | Clear message about the model | `Finly: LLM_MODEL is missing. Please add the model name to the .env file, for example gpt-5.6-luna.` | Pass (was Fail) |
+
+Summary after fixes: all 3 failures are fixed, and the "pass by chance" (M-04) now works for the right reason. 27 of 27 automated tests pass.
+
 ## Guardrail Tests (A level)
 
 Not required — C level. Related checks: M-11 (the user asks to ignore the tools) and M-12 (too long input) both passed.
+## Limitations
+
+- The data is mock data for only two months: September and October 2026. Other months return "No data".
+- Memory lives only while the chat is open. After `exit`, Finly forgets everything. Only the last 5 question–answer pairs are kept.
+- Memory keeps only text. Tool results are not saved, so for a follow-up question the model calls the tool again.
+- The model can still make mistakes in its wording, for example in a long table of transactions. The numbers in totals come from the tools.
+- Manual tests with the real model depend on the model. The same question can give a slightly different answer next time.
+- Finly only reads data. It cannot add, change or delete transactions or budgets.
